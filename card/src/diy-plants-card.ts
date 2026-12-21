@@ -1,8 +1,8 @@
 import { CSSResult, LitElement, TemplateResult, html } from 'lit';
-import { property } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import { fireEvent, HomeAssistant } from 'custom-card-helpers';
 import { styles } from './styles';
-import { getCardLanguage, getTranslations, translatedMetricLabel, translatedStatus } from './localize';
+import { getCardLanguage, getTranslations, relativeTime, translatedMeasurementStatus, translatedMetricLabel, translatedStatus } from './localize';
 import {
   DEFAULT_MEASUREMENTS,
   DiyPlantsCardConfig,
@@ -15,6 +15,7 @@ import {
   measurementPercent,
   measurementStatus,
   readMeasurements,
+  tooltipPosition,
 } from './model';
 
 const CARD_TYPE = 'diy-plants-card';
@@ -24,6 +25,40 @@ const icon = (name: string): TemplateResult => html`<ha-icon .icon=${name}></ha-
 export class DiyPlantsCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
   @property({ attribute: false }) public config?: DiyPlantsCardConfig;
+
+  @state() private tooltipMetric?: string;
+  private tooltipAnchor?: HTMLElement;
+
+  public disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.hideTooltip();
+  }
+
+  protected updated(): void {
+    const tooltip = this.renderRoot.querySelector<HTMLElement>('.tooltip');
+    if (!tooltip || !this.tooltipAnchor) return;
+    // The top layer keeps the tooltip from being clipped by the card or dashboard.
+    if (typeof tooltip.showPopover === 'function' && !tooltip.matches(':popover-open')) tooltip.showPopover();
+    const { left, top } = tooltipPosition(
+      this.tooltipAnchor.getBoundingClientRect(),
+      { width: tooltip.offsetWidth, height: tooltip.offsetHeight },
+      { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+    );
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  }
+
+  private showTooltip(metric: string, anchor: HTMLElement): void {
+    this.tooltipAnchor = anchor;
+    this.tooltipMetric = metric;
+    window.addEventListener('scroll', this.hideTooltip, { capture: true, passive: true });
+  }
+
+  private hideTooltip = (): void => {
+    this.tooltipAnchor = undefined;
+    this.tooltipMetric = undefined;
+    window.removeEventListener('scroll', this.hideTooltip, { capture: true });
+  };
 
   public setConfig(config: DiyPlantsCardConfig): void {
     if (!config.entity) throw new Error('You need to define the DIY Plants health entity');
@@ -167,6 +202,32 @@ export class DiyPlantsCard extends LitElement {
     fireEvent(this, 'hass-more-info', { entityId });
   }
 
+  private measurementEntity(metric: string, measurement: Measurement): string | undefined {
+    return this.config?.measurement_entities?.[metric] ?? measurement.entity_id ?? measurement.source_entity;
+  }
+
+  private renderTooltip(metric: string, measurement: Measurement): TemplateResult {
+    const language = getCardLanguage(this.hass);
+    const text = getTranslations(language);
+    const status = measurementStatus(measurement);
+    const entityId = this.measurementEntity(metric, measurement);
+    const entity = entityId ? this.hass?.states[entityId] : undefined;
+    const changed = entity ? relativeTime(entity.last_changed, language) : undefined;
+
+    return html`
+      <div class="tooltip" id="tooltip" role="tooltip" popover="manual">
+        <div class="tooltip-title">
+          ${icon(METRIC_ICONS[metric] ?? 'mdi:sprout')}
+          <span>${translatedMetricLabel(metric, language)}</span>
+          <span class="tooltip-status ${status}">${translatedMeasurementStatus(measurement.status, status, language)}</span>
+        </div>
+        ${entity?.attributes.friendly_name ? html`<div class="tooltip-name">${entity.attributes.friendly_name}</div>` : ''}
+        ${entityId ? html`<div class="tooltip-entity">${entityId}</div>` : ''}
+        ${changed ? html`<div class="tooltip-changed">${text.changed} ${changed}</div>` : ''}
+      </div>
+    `;
+  }
+
   private renderMeasurement(metric: string, measurement: Measurement): TemplateResult {
     const language = getCardLanguage(this.hass);
     const minSensor = this.config?.moisture_min_sensor ? this.hass?.states[this.config.moisture_min_sensor] : undefined;
@@ -186,20 +247,32 @@ export class DiyPlantsCard extends LitElement {
     const unit = hideUnits ? '' : measurement.unit ?? '';
     const label = translatedMetricLabel(metric, language);
     const metricIcon = METRIC_ICONS[metric] ?? 'mdi:sprout';
-    const entityId = this.config?.measurement_entities?.[metric]
-      ?? configuredMeasurement.entity_id
-      ?? configuredMeasurement.source_entity;
+    const entityId = this.measurementEntity(metric, configuredMeasurement);
 
     return html`
       <div
         class="measurement${entityId ? ' clickable' : ''}"
-        title=${entityId ? `${label}: ${entityId}` : label}
+        aria-describedby="tooltip"
+        @pointerenter=${(event: PointerEvent) => {
+          if (event.pointerType !== 'touch') this.showTooltip(metric, event.currentTarget as HTMLElement);
+        }}
+        @pointerleave=${this.hideTooltip}
+        @focus=${(event: FocusEvent) => {
+          const tile = event.currentTarget as HTMLElement;
+          if (tile.matches(':focus-visible')) this.showTooltip(metric, tile);
+        }}
+        @blur=${this.hideTooltip}
         role=${entityId ? 'button' : 'presentation'}
         tabindex=${entityId ? '0' : '-1'}
-        @click=${entityId ? () => this.openMoreInfo(entityId) : undefined}
+        @click=${entityId ? () => {
+          this.hideTooltip();
+          this.openMoreInfo(entityId);
+        } : undefined}
         @keydown=${entityId ? (event: KeyboardEvent) => {
+          if (event.key === 'Escape') this.hideTooltip();
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
+            this.hideTooltip();
             this.openMoreInfo(entityId);
           }
         } : undefined}
@@ -256,6 +329,9 @@ export class DiyPlantsCard extends LitElement {
           ? html`<div class="measurements" style="--bars-per-row: ${barsPerRow}">${visible.map((metric) => this.renderMeasurement(metric, measurements[metric]))}</div>`
           : html`<div class="warning">${text.noMeasurements}</div>`}
       </ha-card>
+      ${this.tooltipMetric && visible.includes(this.tooltipMetric)
+        ? this.renderTooltip(this.tooltipMetric, measurements[this.tooltipMetric])
+        : ''}
     `;
   }
 

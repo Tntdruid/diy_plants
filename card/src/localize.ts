@@ -36,6 +36,9 @@ const translations = {
     statusUnavailable: 'Unavailable',
     statusNoSensors: 'No sensors',
     statusStale: 'Sensor not updating',
+    statusLow: 'Too low',
+    statusHigh: 'Too high',
+    changed: 'Changed',
     metrics: METRIC_LABELS,
   },
   da: {
@@ -70,6 +73,9 @@ const translations = {
     statusUnavailable: 'Ikke tilgængelig',
     statusNoSensors: 'Ingen sensorer',
     statusStale: 'Sensor opdaterer ikke',
+    statusLow: 'For lav',
+    statusHigh: 'For høj',
+    changed: 'Ændret',
     metrics: {
       moisture: 'Jordfugtighed',
       conductivity: 'Jordens ledningsevne',
@@ -96,6 +102,30 @@ export function translatedMetricLabel(metric: string, language: CardLanguage): s
   const metrics = getTranslations(language).metrics as Record<string, string>;
   return metrics[metric]
     ?? metric.replaceAll('_', ' ');
+}
+
+export function translatedMeasurementStatus(
+  status: string | undefined,
+  fallback: 'good' | 'bad' | 'unavailable',
+  language: CardLanguage,
+): string {
+  const text = getTranslations(language);
+  if (status === 'stale') return text.statusStale;
+  if (fallback === 'unavailable') return text.statusUnavailable;
+  if (status === 'low') return text.statusLow;
+  if (status === 'high') return text.statusHigh;
+  return text.statusOk;
+}
+
+export function relativeTime(timestamp: string | undefined, language: CardLanguage, now = Date.now()): string | undefined {
+  const time = Date.parse(timestamp ?? '');
+  if (!Number.isFinite(time)) return undefined;
+  const seconds = Math.max(0, Math.round((now - time) / 1000));
+  const format = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+  if (seconds < 60) return format.format(-seconds, 'second');
+  if (seconds < 3600) return format.format(-Math.floor(seconds / 60), 'minute');
+  if (seconds < 86400) return format.format(-Math.floor(seconds / 3600), 'hour');
+  return format.format(-Math.floor(seconds / 86400), 'day');
 }
 
 export function translatedStatus(state: string, language: CardLanguage): string {

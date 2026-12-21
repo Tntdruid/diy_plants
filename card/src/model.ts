@@ -109,3 +109,16 @@ export function formatMeasurementValue(metric: string, value: unknown): string {
   if (metric === 'moisture' || metric === 'humidity') return String(Math.round(value));
   return formatValue(value);
 }
+
+/** Place the tooltip centred above the anchor, or below it when there is no room. */
+export function tooltipPosition(
+  anchor: { left: number; top: number; bottom: number; width: number },
+  tooltip: { width: number; height: number },
+  viewport: { width: number; height: number },
+): { left: number; top: number } {
+  const gap = 8;
+  const centred = anchor.left + (anchor.width - tooltip.width) / 2;
+  const left = Math.max(gap, Math.min(centred, viewport.width - tooltip.width - gap));
+  const above = anchor.top - tooltip.height - gap;
+  return { left, top: above >= gap ? above : anchor.bottom + gap };
+}

@@ -2,6 +2,14 @@
 
 All notable changes to DIY Plants are documented here. Versions follow the `version` in `custom_components/diy_plants/manifest.json`.
 
+## [0.5.1] - 2026-12-21
+
+### Changed
+- The dashboard card shows a styled tooltip with status, sensor name, entity ID and time of the last change instead of the browser's plain one.
+
+### Fixed
+- The dashboard card kept showing the values from when the page was opened. It now updates live.
+
 ## [0.5.0] - 2026-11-12
 
 ### Added
@@ -60,10 +68,11 @@ All notable changes to DIY Plants are documented here. Versions follow the `vers
 - Duplicate sensor protection.
 - Danish and English translations for the config flow.
 
+[0.5.1]: https://github.com/Tntdruid/diy_plants/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Tntdruid/diy_plants/releases/tag/v0.5.0
-[0.4.1]: https://github.com/Tntdruid/diy_plants/compare/7f2e3ba...7aefc2d
-[0.4.0]: https://github.com/Tntdruid/diy_plants/commit/7f2e3ba
-[0.3.2]: https://github.com/Tntdruid/diy_plants/commit/784280e
-[0.3.1]: https://github.com/Tntdruid/diy_plants/commit/a0a44f4
-[0.3.0]: https://github.com/Tntdruid/diy_plants/compare/ded8916...60dc4be
-[0.2.0]: https://github.com/Tntdruid/diy_plants/commit/ded8916
+[0.4.1]: https://github.com/Tntdruid/diy_plants/compare/21ea7e9...804e7fd
+[0.4.0]: https://github.com/Tntdruid/diy_plants/commit/21ea7e9
+[0.3.2]: https://github.com/Tntdruid/diy_plants/commit/944524c
+[0.3.1]: https://github.com/Tntdruid/diy_plants/commit/45ce54b
+[0.3.0]: https://github.com/Tntdruid/diy_plants/compare/69ee104...d9d5709
+[0.2.0]: https://github.com/Tntdruid/diy_plants/commit/69ee104

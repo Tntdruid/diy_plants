@@ -199,6 +199,66 @@ export const styles = css`
     color: var(--secondary-text-color);
   }
 
+  .tooltip {
+    position: fixed;
+    inset: auto;
+    z-index: 10;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(320px, calc(100vw - 16px));
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, #6c9a72 35%, var(--divider-color, transparent));
+    border-radius: 10px;
+    background: var(--card-background-color, #fff);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    color: var(--primary-text-color);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    pointer-events: none;
+    animation: tooltip-in 140ms ease 200ms backwards;
+  }
+
+  @keyframes tooltip-in {
+    from { opacity: 0; }
+  }
+
+  .tooltip-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+  }
+
+  .tooltip-title ha-icon {
+    color: #5f9168;
+    --mdc-icon-size: 18px;
+  }
+
+  .tooltip-status {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: var(--secondary-text-color);
+    font-size: 0.76rem;
+  }
+
+  .tooltip-status.good { color: var(--success-color, #43a047); }
+  .tooltip-status.bad { color: var(--error-color, #db4437); }
+
+  .tooltip-name { margin-top: 6px; }
+
+  .tooltip-entity,
+  .tooltip-changed {
+    color: var(--secondary-text-color);
+    font-size: 0.76rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tooltip-entity { font-family: var(--code-font-family, monospace); }
+  .tooltip-changed { margin-top: 4px; }
+
   @media (max-width: 420px) {
     .measurements { grid-template-columns: 1fr; }
   }
